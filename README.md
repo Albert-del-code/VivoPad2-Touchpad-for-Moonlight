@@ -1,42 +1,50 @@
-# VivoPad2 Touchpad for Moonlight
+# vivo Pad2 Touchpad for Moonlight
 
-[简体中文](README.zh-CN.md)
+[简体中文](README.zh-CN.md) · [Build guide](BUILD.md) · [Changelog](CHANGELOG.md)
 
-I bought a magnetic keyboard for my vivo Pad2 so I could leave my laptop at home and work through Moonlight. Streaming worked fine, and so did the keyboard. The touchpad was a different story: two-finger scrolling selected text instead, and dragging was unreliable.
+This patch adds two-finger scrolling, right-click and drag gestures to [Moonlight for Android](https://github.com/moonlight-stream/moonlight-android) on the vivo Pad2. The Android client handles the gestures locally and sends mouse events to your existing [Sunshine](https://github.com/LizardByte/Sunshine) host.
 
-This is the fix I ended up with, based on Moonlight Touchpad Edition. It reads the touchpad's raw input events and handles the gestures on the Android side. There's nothing extra to install on the Windows side besides Sunshine.
+The only supported hardware is the **vivo Pad2 with the vivo Smart Keyboard 2** (`245a:8276`). Tested on OriginOS (Android 15) with a Windows 11 Home host.
 
-## What works
+> [!IMPORTANT]
+> The touchpad reader runs through ADB without root. After each tablet reboot, reconnect the tablet to a computer and activate the reader again. You can unplug the USB cable once the reader is running.
 
-- Cursor movement, left click and two-finger right click
-- Press-and-drag and double-tap-and-drag
-- Horizontal and vertical two-finger scrolling without cursor drift after the scroll is recognized
-- Slow, precise scrolling and faster flicks with inertia (touch again to stop)
+## Installation
 
-## Tested on
+This repository ships source and patches only. Follow the [build guide](BUILD.md) to patch [Moonlight Touchpad Edition v0.1.4](https://github.com/wyc0820/moonlight-touchpad-edition/releases/tag/v0.1.4-touchpad), sign the APK and compile `vivopad-reader`. The patched client installs alongside the original Moonlight app.
 
-- vivo Pad2, OriginOS (Android 15)
-- vivo Smart Keyboard 2 (`245a:8276`)
-- Windows 11 Home running Sunshine
+1. Install Python 3 and [Android Platform-Tools](https://developer.android.com/tools/releases/platform-tools) on your computer. Check that `adb devices` runs in your terminal.
+2. Enable USB debugging on the tablet, connect it over USB and authorize the computer. The tablet should appear in `adb devices` with the status `device`.
+3. Run the install command below from the generated `dist/` directory. The installer also starts the reader.
+4. Pair the patched client with your PC and start a **Desktop** stream. Run the connection check and look for `RAW CONNECTED` before testing gestures.
 
-Other tablets and keyboards haven't been tested. The reader only opens the known touchpad, and the Android shell must have read access to it. No root or SELinux changes are needed on my setup.
+| Task | Windows | macOS / Linux |
+| --- | --- | --- |
+| Install or update | `Install.cmd` | `python3 device.py install` |
+| Activate after reboot | `Activate.cmd` | `python3 device.py activate` |
+| Check connection | `Check.cmd` | `python3 device.py check` |
+| Stop the reader | `Stop.cmd` | `python3 device.py stop` |
 
-## Getting started
+Keep the signing key from your first build. Android requires the same key for updates.
 
-There is no prebuilt APK here yet. Follow [BUILD.md](BUILD.md) to build the APK and native reader from the pinned upstream release and sign the APK with your own key.
+## Gestures
 
-1. Install [Sunshine](https://github.com/LizardByte/Sunshine) on your PC. On the computer you'll use to set up the tablet, install ADB (Android Platform-Tools) and Python 3.
-2. Enable USB debugging on the tablet and authorize that computer.
-3. Open `dist/`, then run `Install.cmd` on Windows, or `python3 device.py install` on macOS/Linux.
-4. Open the new Moonlight app, pair with your PC and start a Desktop stream.
-5. Run `Check.cmd` (or `python3 device.py check`). Once it reports `RAW CONNECTED` and the gestures work, unplug the USB cable.
+| Touchpad input | Desktop action |
+| --- | --- |
+| Move one finger | Move the pointer |
+| Tap with one or two fingers | Left-click or right-click, respectively |
+| Press and drag, or double-tap and drag without lifting on the second tap | Move a window or select text |
+| Slide two fingers vertically or horizontally | Scroll along that axis |
+| Flick with two fingers and lift | Keep scrolling until the motion slows to a stop. Touch again to stop immediately. |
 
-After a tablet reboot, reconnect USB and run `Activate.cmd` or `python3 device.py activate`. Use `Stop.cmd` or `python3 device.py stop` to stop the reader.
+## Why a separate reader?
 
-The modified client can coexist with the original Moonlight app. Keep the same signing key when updating it, or Android won't let you install the update over the existing app.
+On this keyboard, Moonlight can interpret a two-finger scroll as a left-button drag. Even when scrolling works, one finger often lands or lifts slightly before the other. Those brief moments of single-finger motion can move the pointer out of the window after a few swipes.
 
-## More
+[`vivopad-reader`](native/vivopad-reader.c) reads contact counts, positions and button state directly from the touchpad. [`VivoGesture`](adapter/com/limelight/binding/input/vivopad/VivoGesture.java) buffers the first 34 ms of pointer motion to allow a second finger to land. Once scrolling starts, lifting one finger before the other leaves the pointer in place.
 
-The gesture logic is in [`adapter/`](adapter/) and the native input reader is in [`native/`](native/). If you want to add support for another keyboard, start with [BUILD.md](BUILD.md) and [SECURITY.md](SECURITY.md). Issues with your tablet model, Android version and keyboard VID/PID are welcome; please don't post raw keyboard logs.
+The reader matches only the keyboard listed above. If the Android shell cannot read its touchpad, the client falls back to standard mouse input. See [Security](SECURITY.md) for details.
 
-Based on [Moonlight Android](https://github.com/moonlight-stream/moonlight-android) and [Moonlight Touchpad Edition v0.1.4 by wyc0820](https://github.com/wyc0820/moonlight-touchpad-edition/releases/tag/v0.1.4-touchpad). Thanks to both projects. Licensed under [GPL-3.0](LICENSE).
+## License
+
+Based on [Moonlight Android](https://github.com/moonlight-stream/moonlight-android) and [wyc0820/moonlight-touchpad-edition](https://github.com/wyc0820/moonlight-touchpad-edition). Licensed under [GPL-3.0](LICENSE).
