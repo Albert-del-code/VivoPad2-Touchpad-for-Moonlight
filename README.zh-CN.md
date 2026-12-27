@@ -1,41 +1,40 @@
 # VivoPad2 Touchpad for Moonlight
 
-[English](README.md) · GPL-3.0
+[English](README.md)
 
-面向 vivo Pad2 原装磁吸键盘的 Moonlight/Sunshine 非官方触控板适配项目，主要解决远程办公时光标、按键、拖动及滚动的兼容问题。V2.6 是原设备实测手感已接受的版本，公开版仅移除了不必要的详细触控事件调试输出，并整理了可复用的构建和安装流程。
+买 vivo Pad2 的原装磁吸键盘，本来是想出门只带平板，用 Moonlight 远程连电脑。结果串流和键盘都挺好，触控板却不太行：双指滑动变成了框选文字，拖动也不正常。
 
-## 功能
+折腾了一圈，最后在 Moonlight Touchpad Edition 的基础上改了一版，直接读取触控板的原始输入，在平板端处理手势。电脑端照常用 Sunshine 就行，不用再装别的输入转发工具。
 
-- 单指移动光标、轻点左键、按压拖动。
-- 双指轻点右键、双指横向和纵向滚动。
-- 双击后保持拖动。
-- 慢滑精确、快滑自动加速，抬手自然减速；再次触碰可取消惯性。
-- 双指手势识别后避免继续发送光标移动。
-- 按设备实际坐标范围计算，支持自动/手动旋转方向。
-- 不改 Sunshine，不改串流传输、画质编码或网络配置，不需要另装 Windows 输入转发工具。
+## 现在能用的手势
 
-## 兼容范围
+- 移动光标、单指轻点左键、双指轻点右键
+- 按住拖动、双击后拖动
+- 双指横向、纵向滚动，识别为滚动后不会继续移动光标
+- 慢慢滑可以精细滚动，快速一划有惯性，再碰触控板就能停下来
 
-目前验证：vivo Pad2 + vivo Smart Keyboard 2（245a:8276），OriginOS Android 15，Windows 11 Home + Sunshine。其他 vivo 平板、第三方键盘、其他 Android 版本或其它系统主机均未验证。
+## 测试环境
 
-为了避免误读普通键盘，底层读取器仅匹配明确型号、VID/PID 和多点触控能力；新设备必须核实并显式扩展匹配条件。不要取消设备过滤。无需 root，不关闭 SELinux，也不会独占输入设备。如果系统不允许 ADB shell 读取对应触控板，则无法启用原始手势读取。
+我目前用的是 vivo Pad2（OriginOS / Android 15）、原装 vivo Smart Keyboard 2（`245a:8276`），电脑是 Windows 11 家庭版 + Sunshine。
 
-## 使用方式
+其他平板或键盘暂时没测过。读取器只匹配已知型号的触控板，需要 ADB shell 有读取权限；在我的设备上不需要 root，也不用改 SELinux。
 
-**初始公开版提供源码，而不是个人签名 APK。** 按 [构建指南](BUILD.md) 生成自己的 APK 和底层读取器。
+## 怎么安装
 
-1. 电脑安装 [Sunshine](https://github.com/LizardByte/Sunshine)，平板开启 USB 调试，连接自己的电脑并授权。电脑需有 Android SDK Platform-Tools（adb）与 Python 3。
-2. 在构建产物 `dist/` 中，Windows 双击 `Install.cmd`；macOS/Linux 可运行 `python3 device.py install`。
-3. 在平板打开自定义 Moonlight，添加自己的电脑地址，按 Sunshine 的 PIN 完成配对。本项目的独立应用包名为 `com.limelight.vivopad2edition`，不删除其他 Moonlight。
-4. 进入 Desktop 串流，运行 `Check.cmd` 或 `python3 device.py check`。出现 RAW CONNECTED 后测试触控板，再拔 USB。
-5. 平板重启后使用 `Activate.cmd` 或 `python3 device.py activate` 重新启动读取器。需要停止时使用 `Stop.cmd` 或 `python3 device.py stop`。
+目前仓库只提供源码。先按照 [BUILD.md](BUILD.md) 用指定版本的上游 APK 构建并签名。
 
-后续 APK 应使用同一把本地签名密钥，才能直接覆盖并保留配对。如果签名不一致，勿轻易卸载已有版本。仅允许一个读取器实例运行。跨网络使用时可自行配置私有网络，例如 Tailscale；本项目没有硬编码电脑地址、不要求公开 Sunshine 端口。
+1. 电脑装好 [Sunshine](https://github.com/LizardByte/Sunshine)、ADB（Android Platform-Tools）和 Python 3。
+2. 平板开启 USB 调试，插数据线连接电脑并授权。
+3. 构建完成后，在 `dist/` 里双击 `Install.cmd`；macOS/Linux 则运行 `python3 device.py install`。
+4. 打开改版 Moonlight，配对电脑后进入 Desktop 串流。
+5. 运行 `Check.cmd`（或 `python3 device.py check`），看到 `RAW CONNECTED` 后试一下手势，正常就可以拔线了。
 
-## 说明
+平板重启后，需要再连一次 USB，运行 `Activate.cmd` 或 `python3 device.py activate`。想停止读取器就运行 `Stop.cmd` 或 `python3 device.py stop`。
 
-该项目只修改 Moonlight 客户端的适配层，不是平板原生驱动。原生桌面上的启动卡顿不属于本项目；Windows 各应用的滚动动画不同，不能保证与 Android 原生浏览器逐像素一致。
+改版和原来的 Moonlight 可以共存。以后更新记得用同一把签名密钥，否则没法直接覆盖安装。
 
-源码构建、开发测试见 [BUILD.md](BUILD.md)，安全边界见 [SECURITY.md](SECURITY.md)，版本见 [CHANGELOG.md](CHANGELOG.md)。
+## 其他
 
-感谢 [Moonlight Android](https://github.com/moonlight-stream/moonlight-android) 以及 wyc0820 的 [Moonlight Touchpad Edition v0.1.4](https://github.com/wyc0820/moonlight-touchpad-edition/releases/tag/v0.1.4-touchpad)。本项目遵循 [GPL-3.0](LICENSE)，保留原项目版权/许可证声明；发布者若另行分发二进制应提供相应的完整源码及必要构建信息。公开仓库不包含私人签名密钥、用户日志、设备网络信息、原作者收款图片或个人测试 APK。
+手势处理在 [`adapter/`](adapter/)，底层读取器在 [`native/`](native/)。如果想适配别的键盘，可以参考 [BUILD.md](BUILD.md) 和 [SECURITY.md](SECURITY.md)。欢迎在 Issues 里交流，说明平板型号、系统版本和键盘 VID/PID 就好，不需要上传原始按键日志。
+
+感谢 [Moonlight Android](https://github.com/moonlight-stream/moonlight-android) 和 wyc0820 的 [Moonlight Touchpad Edition v0.1.4](https://github.com/wyc0820/moonlight-touchpad-edition/releases/tag/v0.1.4-touchpad)。项目使用 [GPL-3.0](LICENSE) 许可证。
