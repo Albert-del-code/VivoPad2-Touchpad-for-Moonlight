@@ -1,0 +1,28 @@
+--- a/app/build.gradle
++++ b/app/build.gradle
+@@ -48,7 +48,7 @@
+                 }
+             }
+ 
+-            applicationId "com.limelight.touchpadedition"
++            applicationId "com.limelight.vivopad2edition"
+             dimension "root"
+             buildConfigField "boolean", "ROOT_BUILD", "false"
+         }
+@@ -82,14 +82,14 @@
+     buildTypes {
+         debug {
+             applicationIdSuffix ".debug"
+-            resValue "string", "app_label", "Moonlight (Touchpad Edition)"
++            resValue "string", "app_label", "Moonlight (VivoPad2 v2.6 RC)"
+             resValue "string", "app_label_root", "Moonlight (Touchpad Edition Root)"
+ 
+             minifyEnabled true
+             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+         }
+         release {
+-            resValue "string", "app_label", "Moonlight (Touchpad Edition)"
++            resValue "string", "app_label", "Moonlight (VivoPad2 v2.6 RC)"
+             resValue "string", "app_label_root", "Moonlight (Touchpad Edition Root)"
+ 
+             minifyEnabled true

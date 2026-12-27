@@ -1,0 +1,119 @@
+--- a/app/src/main/java/com/limelight/Game.java
++++ b/app/src/main/java/com/limelight/Game.java
+@@ -223,6 +223,7 @@
+     private float desiredRefreshRate;
+ 
+     private InputCaptureProvider inputCaptureProvider;
++    private com.limelight.binding.input.vivopad.VivoPadInput vivoPad;
+     private int modifierFlags = 0;
+     private boolean grabbedInput = true;
+     private boolean cursorVisible = false;
+@@ -826,6 +827,7 @@
+ 
+     @Override
+     public void onWindowFocusChanged(boolean hasFocus) {
++        if (!hasFocus) resetVivoPad();
+         super.onWindowFocusChanged(hasFocus);
+ 
+         // We can't guarantee the state of modifiers keys which may have
+@@ -835,6 +837,7 @@
+         // With Android native pointer capture, capture is lost when focus is lost,
+         // so it must be requested again when focus is regained.
+         inputCaptureProvider.onWindowFocusChanged(hasFocus);
++        if (hasFocus) startVivoPad();
+     }
+ 
+     private boolean isRefreshRateEqualMatch(float refreshRate) {
+@@ -1129,6 +1132,7 @@
+ 
+     @Override
+     protected void onDestroy() {
++        resetVivoPad();
+         super.onDestroy();
+ 
+         if (controllerHandler != null) {
+@@ -1158,6 +1162,7 @@
+ 
+     @Override
+     protected void onPause() {
++        resetVivoPad();
+         if (isFinishing()) {
+             // Stop any further input device notifications before we lose focus (and pointer capture)
+             if (controllerHandler != null) {
+@@ -1244,6 +1249,7 @@
+     }
+ 
+     private void setInputGrabState(boolean grab) {
++        if (!grab) resetVivoPad();
+         // Grab/ungrab the mouse cursor
+         if (grab) {
+             inputCaptureProvider.enableCapture();
+@@ -1262,6 +1268,7 @@
+         setMetaKeyCaptureState(grab);
+ 
+         grabbedInput = grab;
++        startVivoPad();
+     }
+ 
+     private final Runnable toggleGrab = new Runnable() {
+@@ -2477,11 +2484,31 @@
+ 
+     // Returns true if the event was consumed
+     // NB: View is only present if called from a view callback
++
++    private void startVivoPad() {
++        if (!connected || !grabbedInput || !hasWindowFocus() || conn == null ||
++                streamView == null || prefConfig == null) return;
++        if (vivoPad == null) vivoPad = new com.limelight.binding.input.vivopad.VivoPadInput(conn);
++        vivoPad.startRaw(this, streamView, prefConfig.touchpadMouseSpeed);
++    }
++
++    private void resetVivoPad() {
++        if (vivoPad != null) vivoPad.reset();
++    }
++
++    private boolean handleVivoPad(View view, MotionEvent event) {
++        if (!com.limelight.binding.input.vivopad.VivoPadInput.isPadMotion(event) || conn == null) return false;
++        if (vivoPad == null) vivoPad = new com.limelight.binding.input.vivopad.VivoPadInput(conn);
++        return vivoPad.handle(view, event, streamView, prefConfig.touchpadMouseSpeed);
++    }
++
+     private boolean handleMotionEvent(View view, MotionEvent event) {
+         // Pass through mouse/touch/joystick input if we're not grabbing
+         if (!grabbedInput) {
+             return false;
+         }
++
++        if (handleVivoPad(view, event)) return true;
+ 
+         int eventSource = event.getSource();
+         int deviceSources = event.getDevice() != null ? event.getDevice().getSources() : 0;
+@@ -2940,6 +2967,7 @@
+     }
+ 
+     private void stopConnection() {
++        resetVivoPad();
+         if (connecting || connected) {
+             connecting = connected = false;
+             updatePipAutoEnter();
+--- a/app/src/main/java/com/limelight/PcView.java
++++ b/app/src/main/java/com/limelight/PcView.java
+@@ -194,6 +194,7 @@
+     @Override
+     protected void onCreate(Bundle savedInstanceState) {
+         super.onCreate(savedInstanceState);
++        com.limelight.binding.input.vivopad.RawPadBridge.prepare(this);
+ 
+         // Assume we're in the foreground when created to avoid a race
+         // between binding to CMS and onResume()
+--- a/app/src/main/java/com/limelight/binding/input/capture/AndroidNativePointerCaptureProvider.java
++++ b/app/src/main/java/com/limelight/binding/input/capture/AndroidNativePointerCaptureProvider.java
+@@ -38,6 +38,8 @@
+             if (device == null) {
+                 continue;
+             }
++
++            if (com.limelight.binding.input.vivopad.VivoPadInput.captureCandidate(device)) return true;
+ 
+             // Skip touchscreens when considering compatible capture devices.
+             // Samsung devices on Android 12 will report a sec_touchpad device
