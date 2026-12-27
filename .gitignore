@@ -1,0 +1,25 @@
+# Local build artifacts and downloaded upstream files
+/dist/
+/build/
+/work/
+/upstream/
+/.local/
+*.apk
+*.idsig
+*.dex
+*.class
+*.jar
+*.zip
+*.jks
+*.keystore
+*.p12
+*.pem
+*.key
+*.log
+*.csv
+*.mp4
+*.webm
+local.properties
+.env
+__pycache__/
+.DS_Store
